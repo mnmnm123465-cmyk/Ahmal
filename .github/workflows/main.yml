@@ -1,0 +1,37 @@
+name: Decompile dylib File
+
+on:
+  workflow_dispatch: # يتيح لك تشغيل السكربت يدوياً من واجهة GitHub
+
+jobs:
+  reverse-engineer:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Install Radare2
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y radare2
+
+      - name: Analyze and Extract Code
+        # استبدل 'your_file.dylib' باسم ملفك الفعلي
+        run: |
+          echo "بدء تحليل الملف..."
+          # استخراج النصوص (Strings) المفيدة
+          rabin2 -z your_file.dylib > extracted_strings.txt
+          # استخراج الوظائف (Functions)
+          rabin2 -s your_file.dylib > exported_functions.txt
+          # فك التجميع (Disassembly) للوظائف الأساسية
+          r2 -q -c "aaa; afl; pdf @ main" your_file.dylib > assembly_code.txt || echo "قد لا توجد دالة Main صريحة"
+          
+          mkdir decompiled_output
+          mv extracted_strings.txt exported_functions.txt assembly_code.txt decompiled_output/
+
+      - name: Upload Decompiled Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: Dylib-Source-Data
+          path: decompiled_output/
